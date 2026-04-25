@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RainMaker Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:        #111114;
+  --bg2:       #0c0c0f;
+  --surface:   #1a1a20;
+  --surface2:  #222229;
+  --surface3:  #2a2a34;
+  --border:    #2e2e3a;
+  --border2:   #3a3a4a;
+  --text:      #eeeef5;
+  --text2:     #8888a0;
+  --text3:     #50505f;
+  --blue:      #5b8af0;
+  --blue-dim:  #141e3a;
+  --green:     #40c878;
+  --green-dim: #0a2218;
+  --green-bd:  #164d30;
+  --red:       #f06060;
+  --red-dim:   #280c0c;
+  --amber:     #f0a840;
+  --amber-dim: #2a1e08;
+  --amber-bd:  #5a3c10;
+  --sidebar-w: 240px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg2);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ═══════════════════════════════════════
+   TOP BAR
+═══════════════════════════════════════ */
+.topbar {
+  height: 52px; min-height: 52px;
+  background: var(--bg2);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center;
+  padding: 0 18px; gap: 12px;
+  z-index: 200; flex-shrink: 0;
+}
+
+.topbar-toggle {
+  width: 32px; height: 32px; border-radius: 8px;
+  background: none; border: 1px solid var(--border);
+  color: var(--text2); font-size: 16px;
+  cursor: pointer; display: flex; align-items: center; justify-content: center;
+  transition: background 0.15s, border-color 0.15s;
+  flex-shrink: 0;
+}
+.topbar-toggle:hover { background: var(--surface2); border-color: var(--border2); }
+
+.topbar-brand { display: flex; align-items: center; gap: 9px; flex: 1; }
+.brand-icon {
+  width: 26px; height: 26px;
+  background: linear-gradient(135deg, var(--blue), #9070f0);
+  border-radius: 7px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; flex-shrink: 0;
+}
+.brand-name { font-size: 14px; font-weight: 600; letter-spacing: -0.2px; }
+
+.topbar-right { display: flex; align-items: center; gap: 10px; }
+
+.conn-pill {
+  font-family: 'DM Mono', monospace; font-size: 10px;
+  padding: 3px 9px; border-radius: 20px; border: 1px solid transparent;
+  letter-spacing: 0.3px;
+}
+.pill-offline { background: var(--surface2); color: var(--text3); border-color: var(--border); }
+.pill-online  { background: var(--green-dim); color: var(--green); border-color: var(--green-bd); }
+.pill-loading { background: var(--blue-dim);  color: var(--blue);  border-color: #1e2e60; }
+.pill-error   { background: var(--red-dim);   color: var(--red);   border-color: #501a1a; }
+
+.live-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--green); display: none;
+  animation: blink 2s ease-in-out infinite;
+}
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.25} }
+
+/* ═══════════════════════════════════════
+   BODY LAYOUT — sidebar + main
+═══════════════════════════════════════ */
+.app-body {
+  display: flex; flex: 1; overflow: hidden; position: relative;
+}
+
+/* ═══════════════════════════════════════
+   SIDEBAR
+═══════════════════════════════════════ */
+.sidebar {
+  width: var(--sidebar-w); flex-shrink: 0;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+  transition: width 0.25s ease, opacity 0.25s ease;
+}
+.sidebar.collapsed { width: 0; opacity: 0; }
+
+.sidebar-inner { width: var(--sidebar-w); display: flex; flex-direction: column; height: 100%; padding: 20px 16px; overflow: hidden; }
+
+/* greeting */
+.sb-greeting { margin-bottom: 20px; }
+.sb-hello { font-size: 22px; font-weight: 700; color: var(--text); line-height: 1.2; }
+.sb-sub   { font-size: 12px; color: var(--text2); margin-top: 4px; }
+
+/* clock */
+.sb-clock {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 12px; padding: 14px 16px; margin-bottom: 14px;
+}
+.sb-clock-time { font-size: 34px; font-weight: 700; letter-spacing: -1px; color: var(--text); font-family: 'DM Mono', monospace; line-height: 1; }
+.sb-clock-date { font-size: 12px; color: var(--text2); margin-top: 6px; }
+
+/* stats */
+.sb-stats { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+.sb-stat {
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 10px; padding: 10px 14px;
+  display: flex; align-items: center; gap: 10px;
+}
+.sb-stat-icon { font-size: 18px; flex-shrink: 0; }
+.sb-stat-val  { font-size: 15px; font-weight: 600; color: var(--text); }
+.sb-stat-lbl  { font-size: 11px; color: var(--text3); margin-top: 1px; }
+
+/* sidebar footer */
+.sb-footer { margin-top: auto; border-top: 1px solid var(--border); padding-top: 14px; display: flex; flex-direction: column; gap: 6px; }
+
+.sb-btn {
+  width: 100%; padding: 9px 14px; border-radius: 9px;
+  border: 1px solid var(--border); background: none;
+  color: var(--text2); font-family: 'DM Sans', sans-serif; font-size: 13px;
+  cursor: pointer; text-align: left; display: flex; align-items: center; gap: 8px;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.sb-btn:hover { background: var(--surface2); border-color: var(--border2); color: var(--text); }
+.sb-btn.danger:hover { background: var(--red-dim); border-color: #501a1a; color: var(--red); }
+.sb-btn-icon { font-size: 15px; }
+
+/* ═══════════════════════════════════════
+   MAIN CONTENT
+═══════════════════════════════════════ */
+.main-content {
+  flex: 1; overflow-y: auto; padding: 20px;
+  display: flex; flex-direction: column; gap: 0;
+}
+
+/* Rooms masonry grid */
+.rooms-container {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+@media (max-width: 560px) {
+  .rooms-container { grid-template-columns: 1fr; }
+}
+
+.state-msg { font-size: 13px; color: var(--text3); padding: 60px 20px; text-align: center; }
+
+/* ═══════════════════════════════════════
+   ROOM CARD
+═══════════════════════════════════════ */
+.room-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.room-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 16px;
+  cursor: pointer; user-select: none;
+  border-bottom: 1px solid transparent;
+  transition: background 0.15s;
+}
+.room-header:hover { background: var(--surface2); }
+.room-header.open  { border-bottom-color: var(--border); }
+
+.room-left  { display: flex; align-items: center; gap: 10px; }
+.room-emoji { font-size: 18px; line-height: 1; }
+.room-name  { font-size: 13px; font-weight: 600; color: var(--text); }
+.room-count { font-size: 10px; color: var(--text3); margin-top: 2px; font-family: 'DM Mono', monospace; }
+.room-right { display: flex; align-items: center; gap: 8px; }
+.room-chevron {
+  font-size: 10px; color: var(--text3);
+  transition: transform 0.2s; font-family: 'DM Mono', monospace;
+}
+.room-header.open .room-chevron { transform: rotate(180deg); }
+
+.room-body { overflow: hidden; max-height: 0; transition: max-height 0.3s ease; }
+.room-body.open { max-height: 2000px; }
+
+/* ═══════════════════════════════════════
+   DEVICE GRID → pill rows
+═══════════════════════════════════════ */
+.device-grid {
+  padding: 10px 12px 12px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+
+/* Each device is a pill row */
+.device-card {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 50px;
+  cursor: pointer; user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+  position: relative; overflow: hidden;
+  min-width: 0;
+}
+.device-card:active { opacity: 0.85; }
+.device-card.offline { opacity: 0.4; pointer-events: none; }
+
+.device-card.card-on {
+  background: var(--amber-dim);
+  border-color: var(--amber-bd);
+  box-shadow: 0 0 0 1px var(--amber-bd);
+}
+
+.device-checkbox { display: none; pointer-events: none; position: absolute; }
+
+/* icon circle */
+.device-icon-wrap {
+  width: 28px; height: 28px; flex-shrink: 0;
+  background: var(--surface3); border: 1px solid var(--border2);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+  transition: background 0.15s, border-color 0.15s;
+}
+.device-card.card-on .device-icon-wrap {
+  background: rgba(240,168,64,0.18); border-color: var(--amber-bd);
+}
+
+.device-mid { flex: 1; min-width: 0; }
+.device-name { font-size: 12px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.device-type { display: none; }
+
+.device-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+
+.online-dot  { display: none; }
+.offline-dot { display: none; }
+
+.device-status { display: none; }
+.device-status.status-on { display: none; }
+
+.no-param {
+  font-size: 10px; color: var(--text3); font-family: 'DM Mono', monospace;
+}
+
+/* ═══════════════════════════════════════
+   FOOTER BAR
+═══════════════════════════════════════ */
+.footer-bar {
+  height: 48px; flex-shrink: 0;
+  background: var(--bg2);
+  border-top: 1px solid var(--border);
+  display: none; align-items: center; justify-content: flex-end;
+  padding: 0 20px; gap: 12px;
+}
+.footer-bar.visible { display: flex; }
+
+.countdown-badge {
+  font-family: 'DM Mono', monospace; font-size: 12px;
+  color: var(--text3); min-width: 26px; text-align: right;
+}
+.btn-refresh {
+  font-family: 'DM Mono', monospace; font-size: 12px; font-weight: 500;
+  color: var(--blue); background: var(--blue-dim);
+  border: 1px solid #1e2e60; border-radius: 8px;
+  padding: 7px 18px; cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.btn-refresh:hover  { border-color: var(--blue); background: #1a2850; }
+.btn-refresh:active { opacity: 0.8; }
+
+/* ═══════════════════════════════════════
+   TOAST
+═══════════════════════════════════════ */
+#toast {
+  position: fixed; bottom: 60px; left: 50%;
+  transform: translateX(-50%) translateY(80px);
+  background: var(--surface2); border: 1px solid var(--border2);
+  border-radius: 10px; padding: 10px 18px;
+  font-size: 13px; color: var(--text); z-index: 999;
+  transition: transform 0.2s ease; white-space: nowrap;
+  max-width: 88vw; pointer-events: none;
+}
+#toast.show      { transform: translateX(-50%) translateY(0); }
+#toast.toast-ok  { border-color: var(--green-bd); color: var(--green); }
+#toast.toast-err { border-color: #501a1a; color: var(--red); }
+
+/* ═══════════════════════════════════════
+   SPINNER
+═══════════════════════════════════════ */
+.spinner {
+  display: inline-block; width: 14px; height: 14px;
+  border: 2px solid var(--border); border-top-color: var(--blue);
+  border-radius: 50%; animation: spin 0.7s linear infinite;
+  vertical-align: middle; margin-right: 6px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ═══════════════════════════════════════
+   LOGIN
+═══════════════════════════════════════ */
+#login-screen {
+  position: fixed; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--bg2); z-index: 500; padding: 20px;
+}
+.login-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 18px; padding: 36px 32px; width: 100%; max-width: 360px;
+}
+.login-header { margin-bottom: 28px; }
+.login-title { font-size: 22px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+.login-sub   { font-size: 13px; color: var(--text2); }
+
+.field-group { margin-bottom: 16px; }
+.field-label { font-size: 12px; font-weight: 500; color: var(--text2); display: block; margin-bottom: 6px; }
+.field-input {
+  width: 100%; background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 10px; color: var(--text);
+  font-family: 'DM Sans', sans-serif; font-size: 14px;
+  padding: 11px 14px; outline: none; -webkit-appearance: none;
+  transition: border-color 0.15s;
+}
+.field-input:focus { border-color: var(--blue); }
+.field-input::placeholder { color: var(--text3); }
+
+.btn-login {
+  width: 100%; padding: 12px; background: var(--blue);
+  color: #fff; border: none; border-radius: 10px;
+  font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 600;
+  cursor: pointer; margin-top: 4px; transition: opacity 0.15s;
+}
+.btn-login:active { opacity: 0.85; }
+.btn-login:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.err-msg { font-size: 12px; color: var(--red); margin-top: 12px; min-height: 16px; }
+.login-footer { text-align: center; font-size: 11px; color: var(--text3); margin-top: 16px; line-height: 1.6; }
+
+/* ═══════════════════════════════════════
+   DEBUG
+═══════════════════════════════════════ */
+.debug-panel { padding: 0 20px 20px; }
+.debug-hdr {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 0 6px; cursor: pointer; user-select: none;
+}
+.debug-title { font-size: 10px; color: var(--text3); letter-spacing: 1px; font-family: 'DM Mono', monospace; text-transform: uppercase; }
+.debug-controls { display: none; align-items: center; gap: 10px; }
+.debug-controls.visible { display: flex; }
+.debug-clear { font-size: 10px; color: var(--text3); background: none; border: none; font-family: 'DM Mono', monospace; cursor: pointer; }
+#debug-log {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: 8px; padding: 10px 12px;
+  font-size: 11px; color: var(--text3);
+  max-height: 180px; overflow-y: auto;
+  line-height: 1.9; word-break: break-all;
+  font-family: 'DM Mono', monospace; display: none;
+}
+#debug-log.visible { display: block; }
+#debug-log .ok  { color: var(--green); }
+#debug-log .err { color: var(--red); }
+</style>
+</head>
+<body>
+
+<!-- ══ TOP BAR ══ -->
+<div class="topbar">
+  <button class="topbar-toggle" id="sidebar-toggle" onclick="toggleSidebar()" title="Toggle sidebar">&#9776;</button>
+  <div class="topbar-brand">
+    <div class="brand-icon">&#9889;</div>
+    <span class="brand-name">RainMaker</span>
+  </div>
+  <div class="topbar-right">
+    <div class="live-dot" id="live-dot"></div>
+    <span id="conn-pill" class="conn-pill pill-offline">offline</span>
+  </div>
+</div>
+
+<!-- ══ LOGIN ══ -->
+<div id="login-screen">
+  <div>
+    <div class="login-card">
+      <div class="login-header">
+        <div class="login-title">Welcome back</div>
+        <div class="login-sub">Sign in to your RainMaker account</div>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Email</label>
+        <input class="field-input" type="email" id="inp-email" autocomplete="email" placeholder="you@example.com">
+      </div>
+      <div class="field-group">
+        <label class="field-label">Password</label>
+        <input class="field-input" type="password" id="inp-pass" autocomplete="current-password" placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;">
+      </div>
+      <button class="btn-login" id="login-btn" onclick="doLogin()">Sign In</button>
+      <div class="err-msg" id="login-err"></div>
+    </div>
+    <div class="login-footer">Uses the official Espressif RainMaker API.<br>Credentials are not stored &mdash; session only.</div>
+  </div>
+</div>
+
+<!-- ══ APP BODY ══ -->
+<div class="app-body" id="app-body" style="display:none;">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-inner">
+
+      <div class="sb-greeting">
+        <div class="sb-hello" id="sb-hello">Hello!</div>
+        <div class="sb-sub" id="sb-sub">My Home</div>
+      </div>
+
+      <div class="sb-clock">
+        <div class="sb-clock-time" id="sb-clock-time">00:00</div>
+        <div class="sb-clock-date" id="sb-clock-date"></div>
+      </div>
+
+      <div class="sb-stats" id="sb-stats" style="display:none;">
+        <div class="sb-stat">
+          <span class="sb-stat-icon">&#127968;</span>
+          <div>
+            <div class="sb-stat-val" id="stat-rooms">—</div>
+            <div class="sb-stat-lbl">rooms</div>
+          </div>
+        </div>
+        <div class="sb-stat">
+          <span class="sb-stat-icon">&#128161;</span>
+          <div>
+            <div class="sb-stat-val" id="stat-devices">—</div>
+            <div class="sb-stat-lbl">devices</div>
+          </div>
+        </div>
+        <div class="sb-stat">
+          <span class="sb-stat-icon">&#128994;</span>
+          <div>
+            <div class="sb-stat-val" id="stat-online">—</div>
+            <div class="sb-stat-lbl">nodes online</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sb-footer">
+        <button class="sb-btn" onclick="manualRefresh()">
+          <span class="sb-btn-icon">&#8635;</span> Refresh
+          <span id="sb-countdown" style="margin-left:auto;font-family:'DM Mono',monospace;font-size:11px;color:var(--text3);">5s</span>
+        </button>
+        <button class="sb-btn danger" id="logout-btn" style="display:none;" onclick="doLogout()">
+          <span class="sb-btn-icon">&#x2192;</span> Sign Out
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main-content" id="main-content">
+    <div class="state-msg" id="state-msg"><span class="spinner"></span>Loading...</div>
+    <div class="rooms-container" id="rooms-container"></div>
+    <div class="debug-panel" id="debug-panel" style="display:none;">
+      <div class="debug-hdr" onclick="toggleDebug()">
+        <span class="debug-title" id="debug-title">&#9656; Debug Log</span>
+        <div class="debug-controls" id="debug-controls">
+          <button class="debug-clear" onclick="event.stopPropagation();document.getElementById('debug-log').innerHTML=''">clear</button>
+        </div>
+      </div>
+      <div id="debug-log"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- FOOTER -->
+<div class="footer-bar" id="footer-bar">
+  <span class="countdown-badge" id="countdown-badge">5s</span>
+  <button class="btn-refresh" onclick="manualRefresh()">&#8635; Refresh</button>
+</div>
+
+<div id="toast"></div>
+
+<script>
+
+var API           = 'https://api.rainmaker.espressif.com';
+var TOKEN         = null;
+var MFA_SESSION   = null;
+var REFRESH_TIMER = null;
+var TRACKED_NODES = [];
+
+
+/* ── Room icon map ── */
+var ROOM_ICONS = {
+  living:'&#127763;', lounge:'&#127763;', hall:'&#127763;',
+  bed:'&#127757;', master:'&#127757;', guest:'&#127757;',
+  kitchen:'&#127859;', cook:'&#127859;',
+  bath:'&#128703;', toilet:'&#128703;', wash:'&#128703;',
+  dining:'&#127869;', eat:'&#127869;',
+  office:'&#128188;', study:'&#128218;', work:'&#128188;',
+  garage:'&#128663;', car:'&#128663;',
+  garden:'&#127807;', outdoor:'&#127807;', yard:'&#127807;', balcony:'&#127807;',
+  kids:'&#129528;', child:'&#129528;', play:'&#127918;',
+  gym:'&#127947;', fitness:'&#127947;',
+  store:'&#128230;', storage:'&#128230;'
+};
+function roomIcon(name) {
+  var lc = (name || '').toLowerCase();
+  for (var k in ROOM_ICONS) {
+    if (ROOM_ICONS.hasOwnProperty(k) && lc.indexOf(k) !== -1) return ROOM_ICONS[k];
+  }
+  return '&#127968;';
+}
+
+/* ── Device icon map ── */
+var DEVICE_ICONS = {
+  'esp.device.switch':          '&#128161;',
+  'esp.device.lightbulb':       '&#128161;',
+  'esp.device.fan':             '&#127744;',
+  'esp.device.socket':          '&#128268;',
+  'esp.device.plug':            '&#128268;',
+  'esp.device.lock':            '&#128274;',
+  'esp.device.thermostat':      '&#127777;',
+  'esp.device.air-conditioner': '&#10052;',
+  'esp.device.tv':              '&#128250;',
+  'esp.device.washer':          '&#129514;',
+  'esp.device.sensor':          '&#128225;',
+  'esp.device.camera':          '&#128247;'
+};
+function deviceIcon(type) { return DEVICE_ICONS[type] || '&#9881;'; }
+
+/* ── Network request ── */
+function xhr(method, url, body, cb) {
+  var headers = { 'Content-Type': 'application/json' };
+  if (TOKEN) headers['Authorization'] = TOKEN;
+  var opts = { method: method, headers: headers, mode: 'cors' };
+  if (body) opts.body = JSON.stringify(body);
+  fetch(url, opts)
+    .then(function(resp) {
+      var status = resp.status;
+      resp.text().then(function(text) {
+        var data;
+        try { data = JSON.parse(text); } catch(e) { data = {}; }
+        cb(status, data);
+      });
+    })
+    .catch(function(err) {
+      dbg('fetch error: ' + err, 'err');
+      cb(0, {});
+    });
+}
+
+/* ── Helpers ── */
+function fmtTime() {
+  var d = new Date(), h = d.getHours(), m = d.getMinutes(), s = d.getSeconds();
+  return (h<10?'0':'')+h+':'+(m<10?'0':'')+m+':'+(s<10?'0':'')+s;
+}
+function dbg(msg, type) {
+  var el = document.getElementById('debug-log');
+  if (!el) return;
+  var line = document.createElement('div');
+  if (type) line.className = type;
+  line.textContent = '[' + fmtTime() + '] ' + msg;
+  el.appendChild(line);
+  el.scrollTop = el.scrollHeight;
+}
+function toast(msg, type) {
+  var el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'show' + (type==='ok' ? ' toast-ok' : type==='err' ? ' toast-err' : '');
+  clearTimeout(window._tt);
+  window._tt = setTimeout(function(){ el.className = ''; }, 2800);
+}
+function setPill(state) {
+  var el  = document.getElementById('conn-pill');
+  var cls = { offline:'pill-offline', online:'pill-online', loading:'pill-loading', error:'pill-error' };
+  var lbl = { offline:'offline', online:'online', loading:'...', error:'error' };
+  el.textContent = lbl[state] || 'offline';
+  el.className   = 'pill ' + (cls[state] || 'pill-offline');
+}
+function setStateMsg(html) {
+  var el = document.getElementById('state-msg');
+  el.innerHTML = html;
+  el.style.display = html ? 'block' : 'none';
+}
+
+/* ── Login ── */
+function doLogin() {
+  var email = document.getElementById('inp-email').value.trim();
+  var pass  = document.getElementById('inp-pass').value;
+  var errEl = document.getElementById('login-err');
+  errEl.textContent = '';
+  if (!email || !pass) { errEl.textContent = 'Email and password required.'; return; }
+
+  var btn = document.getElementById('login-btn');
+  btn.textContent = 'Signing in...'; btn.disabled = true;
+  setPill('loading');
+
+  xhr('POST', API + '/v1/login2', { user_name: email, password: pass }, function(status, data) {
+    btn.textContent = 'Sign In'; btn.disabled = false;
+
+    if (status === 200 && data.accesstoken) {
+      onLoginSuccess(data.accesstoken);
+
+    } else if (status === 200 && data.session) {
+      /* MFA — need OTP */
+      MFA_SESSION = data.session;
+      showOtpStep(email);
+
+    } else if (status === 0) {
+      setPill('error');
+      errEl.textContent = 'Network error — check your internet connection.';
+
+    } else {
+      setPill('error');
+      errEl.textContent = (data && data.description) ? data.description : ('Login failed (HTTP ' + status + ')');
+    }
+  });
+}
+
+function doVerifyOtp() {
+  var email = document.getElementById('inp-email') ? document.getElementById('inp-email').value.trim() : window._mfaEmail;
+  var code  = document.getElementById('inp-otp').value.trim();
+  var errEl = document.getElementById('login-err');
+  errEl.textContent = '';
+  if (!code) { errEl.textContent = 'Enter the verification code.'; return; }
+
+  var btn = document.getElementById('login-btn');
+  btn.textContent = 'Verifying...'; btn.disabled = true;
+  setPill('loading');
+
+  xhr('POST', API + '/v1/login2', { user_name: window._mfaEmail, verification_code: code, session: MFA_SESSION }, function(status, data) {
+    btn.textContent = 'Verify'; btn.disabled = false;
+    if (status === 200 && data.accesstoken) {
+      MFA_SESSION = null;
+      onLoginSuccess(data.accesstoken);
+    } else if (status === 0) {
+      setPill('error');
+      errEl.textContent = 'Network error.';
+    } else {
+      setPill('error');
+      errEl.textContent = (data && data.description) ? data.description : ('Verification failed (HTTP ' + status + ')');
+    }
+  });
+}
+
+function showOtpStep(email) {
+  window._mfaEmail = email;
+  setPill('loading');
+  var card = document.querySelector('.login-card');
+  card.innerHTML =
+    '<div class="login-header">' +
+      '<div class="login-title">Verify your identity</div>' +
+      '<div class="login-sub">A code was sent to <strong>' + email + '</strong></div>' +
+    '</div>' +
+    '<div class="field-group">' +
+      '<label class="field-label">Verification Code</label>' +
+      '<input class="field-input" type="text" id="inp-otp" inputmode="numeric" autocomplete="one-time-code" placeholder="123456">' +
+    '</div>' +
+    '<button class="btn-login" id="login-btn" onclick="doVerifyOtp()">Verify</button>' +
+    '<div class="err-msg" id="login-err"></div>' +
+    '<div style="text-align:center;margin-top:14px;">' +
+      '<button onclick="resetToLogin()" style="background:none;border:none;color:var(--text3);font-size:11px;cursor:pointer;">&larr; Back to sign in</button>' +
+    '</div>';
+  setTimeout(function(){ var o = document.getElementById('inp-otp'); if(o){ o.focus(); o.onkeydown = function(e){ if((e.keyCode||e.which)===13) doVerifyOtp(); }; } }, 80);
+}
+
+function resetToLogin() {
+  MFA_SESSION = null; window._mfaEmail = null;
+  setPill('offline');
+  var card = document.querySelector('.login-card');
+  card.innerHTML =
+    '<div class="login-header">' +
+      '<div class="login-title">Welcome back</div>' +
+      '<div class="login-sub">Sign in to your RainMaker account</div>' +
+    '</div>' +
+    '<div class="field-group">' +
+      '<label class="field-label">Email</label>' +
+      '<input class="field-input" type="email" id="inp-email" autocomplete="email" placeholder="you@example.com">' +
+    '</div>' +
+    '<div class="field-group">' +
+      '<label class="field-label">Password</label>' +
+      '<input class="field-input" type="password" id="inp-pass" autocomplete="current-password" placeholder="&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;">' +
+    '</div>' +
+    '<button class="btn-login" id="login-btn" onclick="doLogin()">Sign In</button>' +
+    '<div class="err-msg" id="login-err"></div>';
+  bindLoginKeys();
+}
+
+function onLoginSuccess(token) {
+  TOKEN = token;
+  setPill('online');
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app-body').style.display     = 'flex';
+  document.getElementById('footer-bar').classList.add('visible');
+  document.getElementById('logout-btn').style.display   = 'flex';
+  document.getElementById('debug-panel').style.display  = 'block';
+  loadAll();
+}
+
+function doLogout() {
+  TOKEN = null; MFA_SESSION = null;
+  clearInterval(REFRESH_TIMER);
+  clearInterval(COUNTDOWN_TIMER);
+  _countdownVal = 5;
+  TRACKED_NODES = [];
+  document.getElementById('live-dot').style.display        = 'none';
+  document.getElementById('logout-btn').style.display      = 'none';
+  document.getElementById('footer-bar').classList.remove('visible');
+  document.getElementById('app-body').style.display        = 'none';
+  document.getElementById('login-screen').style.display    = 'flex';
+  document.getElementById('rooms-container').innerHTML     = '';
+  document.getElementById('sb-stats').style.display        = 'none';
+  document.getElementById('debug-panel').style.display     = 'none';
+  setPill('offline');
+  resetToLogin();
+}
+
+function bindLoginKeys() {
+  var ep = document.getElementById('inp-email');
+  var pp = document.getElementById('inp-pass');
+  if (ep) ep.onkeydown = function(e){ if((e.keyCode||e.which)===13){ if(pp) pp.focus(); } };
+  if (pp) pp.onkeydown = function(e){ if((e.keyCode||e.which)===13) doLogin(); };
+}
+bindLoginKeys();
+
+/* ── Load all nodes + groups ── */
+function loadAll() {
+  document.getElementById('rooms-container').innerHTML = '';
+  document.getElementById('sb-stats').style.display    = 'none';
+  setStateMsg('<span class="spinner"></span>Loading...');
+
+  var nodes    = null;
+  var groups   = null;
+  var paramMap = {};
+
+  function tryRender() {
+    if (nodes === null || groups === null) return;
+    if (nodes.length === 0) { setStateMsg('No nodes found on this account.'); return; }
+
+    var pending    = nodes.length;
+    TRACKED_NODES  = nodes.map(function(n){ return n.id || n.node_id || ''; }).filter(Boolean);
+
+    for (var i = 0; i < nodes.length; i++) {
+      (function(node) {
+        var nid = node.id || node.node_id || '';
+        xhr('GET', API + '/v1/user/nodes/params?node_id=' + nid, null, function(ps, pd) {
+          dbg('params ' + nid + ' -> ' + ps, ps===200?'ok':'err');
+          if (ps === 200 && pd) {
+            if (pd.node_params && Array.isArray(pd.node_params)) {
+              for (var k = 0; k < pd.node_params.length; k++) {
+                var e = pd.node_params[k];
+                paramMap[e.id || e.node_id || nid] = e.params || {};
+              }
+            } else if (pd.params && typeof pd.params === 'object') {
+              paramMap[nid] = pd.params;
+            } else if (typeof pd === 'object' && !pd.status) {
+              paramMap[nid] = pd;
+            }
+          }
+          pending--;
+          if (pending === 0) {
+            renderGrouped(nodes, groups, paramMap);
+            startParamPolling();
+            document.getElementById('live-dot').style.display  = 'block';
+            /* last-updated removed */
+          }
+        });
+      })(nodes[i]);
+    }
+  }
+
+  dbg('GET /v1/user/nodes?node_details=true');
+  xhr('GET', API + '/v1/user/nodes?node_details=true', null, function(status, data) {
+    dbg('nodes -> ' + status, status===200?'ok':'err');
+    if (status !== 200) {
+      setStateMsg('API error ' + status + ' — check debug log.');
+      toast('Load failed ' + status, 'err');
+      nodes = []; tryRender(); return;
+    }
+    var arr = [];
+    if (data && Array.isArray(data.node_details)) arr = data.node_details;
+    else if (data && Array.isArray(data.nodes) && data.nodes.length && typeof data.nodes[0]==='object') arr = data.nodes;
+    else if (data && Array.isArray(data)) arr = data;
+    dbg('node count: ' + arr.length, 'ok');
+    nodes = arr;
+    tryRender();
+  });
+
+  dbg('GET /v1/user/node_group?node_list=true');
+  xhr('GET', API + '/v1/user/node_group?node_list=true', null, function(status, data) {
+    dbg('groups -> ' + status, status===200?'ok':'err');
+    if (status === 200 && data && Array.isArray(data.groups)) {
+      groups = data.groups;
+      dbg('groups: ' + groups.map(function(g){ return g.group_name; }).join(', '), 'ok');
+    } else {
+      dbg('no groups — grouping by node', 'err');
+      groups = [];
+    }
+    tryRender();
+  });
+}
+
+/* ── Render ── */
+function renderGrouped(nodes, groups, paramMap) {
+  var container = document.getElementById('rooms-container');
+  container.innerHTML = '';
+  setStateMsg('');
+
+  var nodeMap = {}, totalDevices = 0, onlineNodes = 0;
+  for (var i = 0; i < nodes.length; i++) {
+    var n   = nodes[i];
+    var nid = n.id || n.node_id || '';
+    nodeMap[nid] = n;
+    if (n.status && n.status.connectivity && n.status.connectivity.connected) onlineNodes++;
+    if (n.config && n.config.devices) totalDevices += n.config.devices.length;
+  }
+
+  var sections = [], assignedNodes = {};
+  if (groups && groups.length > 0) {
+    for (var g = 0; g < groups.length; g++) {
+      var grp      = groups[g];
+      var grpNodes = grp.nodes || grp.node_list || [];
+      if (!Array.isArray(grpNodes)) grpNodes = [];
+      sections.push({ name: grp.group_name || 'Room', nodes: grpNodes });
+      for (var nn = 0; nn < grpNodes.length; nn++) assignedNodes[grpNodes[nn]] = true;
+    }
+  }
+
+  var ungrouped = [];
+  for (var nid2 in nodeMap) {
+    if (nodeMap.hasOwnProperty(nid2) && !assignedNodes[nid2]) ungrouped.push(nid2);
+  }
+  if (ungrouped.length > 0) sections.push({ name: 'Other Devices', nodes: ungrouped });
+
+  for (var s = 0; s < sections.length; s++) {
+    var sec = sections[s];
+    var sectionDevices = [];
+    for (var nd = 0; nd < sec.nodes.length; nd++) {
+      var snid  = sec.nodes[nd];
+      var snode = nodeMap[snid];
+      if (!snode) continue;
+      var isOnline = !!(snode.status && snode.status.connectivity && snode.status.connectivity.connected);
+      var devs     = (snode.config && snode.config.devices) ? snode.config.devices : [];
+      var prms     = paramMap[snid] || {};
+      for (var dv = 0; dv < devs.length; dv++) {
+        var dev   = devs[dv];
+        var dprms = prms[dev.name] || {};
+        sectionDevices.push({ node: snode, nid: snid, dev: dev, devParams: dprms, isOnline: isOnline });
+      }
+    }
+    if (sectionDevices.length === 0) continue;
+    container.appendChild(buildRoomSection(sec.name, sectionDevices));
+  }
+
+  document.getElementById('sb-stats').style.display         = 'flex';
+  document.getElementById('stat-rooms').textContent          = sections.filter(function(s){ return s.nodes.length > 0; }).length;
+  document.getElementById('stat-devices').textContent        = totalDevices;
+  document.getElementById('stat-online').textContent         = onlineNodes + ' / ' + nodes.length;
+}
+
+function buildRoomSection(name, devices) {
+  var section = document.createElement('div');
+  section.className = 'room-section';
+
+  var header = document.createElement('div');
+  header.className = 'room-header open';
+
+  var left = document.createElement('div'); left.className = 'room-left';
+  var ico  = document.createElement('span'); ico.className = 'room-emoji'; ico.innerHTML = roomIcon(name);
+  var info = document.createElement('div');
+  var nm   = document.createElement('div'); nm.className = 'room-name'; nm.textContent = name;
+  var cnt  = document.createElement('div'); cnt.className = 'room-count';
+  cnt.textContent = devices.length + ' device' + (devices.length !== 1 ? 's' : '');
+  info.appendChild(nm); info.appendChild(cnt);
+  left.appendChild(ico); left.appendChild(info);
+
+  var right = document.createElement('div'); right.className = 'room-right';
+  var chev  = document.createElement('span'); chev.className = 'room-chevron'; chev.textContent = '\u25be';
+  right.appendChild(chev);
+
+  header.appendChild(left); header.appendChild(right);
+
+  var body = document.createElement('div');
+  body.className = 'room-body open';
+
+  var grid = document.createElement('div');
+  grid.className = 'device-grid';
+
+  for (var i = 0; i < devices.length; i++) {
+    var d = devices[i];
+    grid.appendChild(buildDeviceCard(d.nid, d.dev, d.devParams, d.isOnline, d.node));
+  }
+  body.appendChild(grid);
+
+  var open = true;
+  header.onclick = (function(h, b) {
+    return function() {
+      open = !open;
+      if (open) { h.className = 'room-header open'; b.className = 'room-body open'; }
+      else       { h.className = 'room-header';      b.className = 'room-body'; }
+    };
+  })(header, body);
+
+  section.appendChild(header);
+  section.appendChild(body);
+  return section;
+}
+
+function buildDeviceCard(nodeId, dev, devParams, nodeOnline, node) {
+  var params    = dev.params || [];
+  var boolParam = null;
+  for (var i = 0; i < params.length; i++) {
+    var p = params[i];
+    if (p.data_type === 'bool' || p.type === 'esp.param.power' || p.name === 'Power') {
+      boolParam = p; break;
+    }
+  }
+  var curVal = boolParam && (devParams[boolParam.name] !== undefined) ? devParams[boolParam.name] : false;
+
+  var card = document.createElement('div');
+  card.className = 'device-card' + (nodeOnline ? '' : ' offline') + (curVal ? ' card-on' : '');
+  card.setAttribute('data-dev-key', 'dev-' + nodeId + '-' + dev.name);
+  card.setAttribute('data-busy', 'false');
+
+  /* hidden checkbox for state tracking */
+  var cb = document.createElement('input');
+  cb.type = 'checkbox'; cb.className = 'device-checkbox'; cb.checked = !!curVal;
+  if (!nodeOnline || !boolParam) cb.disabled = true;
+  card.appendChild(cb);
+
+  /* icon */
+  var icoW = document.createElement('div'); icoW.className = 'device-icon-wrap';
+  icoW.innerHTML = deviceIcon(dev.type);
+  card.appendChild(icoW);
+
+  /* middle: name + type */
+  var mid = document.createElement('div'); mid.className = 'device-mid';
+  var dn  = document.createElement('div'); dn.className = 'device-name'; dn.textContent = dev.name;
+  var dt  = document.createElement('div'); dt.className = 'device-type'; dt.textContent = dev.type || 'device';
+  mid.appendChild(dn); mid.appendChild(dt);
+  card.appendChild(mid);
+
+  /* right: dot + status */
+  var right = document.createElement('div'); right.className = 'device-right';
+  var dot   = document.createElement('div'); dot.className = nodeOnline ? 'online-dot' : 'offline-dot';
+  right.appendChild(dot);
+
+  if (boolParam) {
+    var pill = document.createElement('span');
+    pill.className = 'device-status' + (curVal ? ' status-on' : '');
+    pill.textContent = curVal ? 'on' : 'off';
+    right.appendChild(pill);
+    card.appendChild(right);
+
+    card.onclick = (function(ni, devName, paramName, checkbox, cardEl, pillEl) {
+      return function() {
+        if (checkbox.disabled) return;
+        if (cardEl.getAttribute('data-busy') === 'true') return;
+        cardEl.setAttribute('data-busy', 'true');
+        var newVal = !checkbox.checked;
+        checkbox.checked = newVal;
+        applyCardState(cardEl, pillEl, newVal);
+        checkbox.disabled = true;
+        var payload = {}; payload[devName] = {}; payload[devName][paramName] = newVal;
+        dbg('PUT ' + ni + ' | ' + devName + '.' + paramName + ' = ' + newVal);
+        setParam(ni, payload, function(ok) {
+          checkbox.disabled = false;
+          cardEl.setAttribute('data-busy', 'false');
+          if (!ok) { checkbox.checked = !newVal; applyCardState(cardEl, pillEl, !newVal); }
+        });
+      };
+    })(nodeId, dev.name, boolParam.name, cb, card, pill);
+
+  } else {
+    var note = document.createElement('span'); note.className = 'no-param'; note.textContent = 'read-only';
+    right.appendChild(note);
+    card.appendChild(right);
+  }
+
+  return card;
+}
+
+function applyCardState(cardEl, pillEl, isOn) {
+  if (isOn) {
+    cardEl.classList.add('card-on');
+    if (pillEl) { pillEl.className = 'device-status status-on'; pillEl.textContent = 'on'; }
+  } else {
+    cardEl.classList.remove('card-on');
+    if (pillEl) { pillEl.className = 'device-status'; pillEl.textContent = 'off'; }
+  }
+}
+
+function setParam(nodeId, payload, cb) {
+  xhr('PUT', API + '/v1/user/nodes/params?node_id=' + nodeId, payload, function(status, data) {
+    dbg('setParam ' + status + ' | ' + JSON.stringify(data), status===200?'ok':'err');
+    if (status === 200) { toast('Updated \u2713', 'ok'); if (cb) cb(true); }
+    else {
+      toast((data && data.description) ? data.description : 'Update failed ' + status, 'err');
+      if (cb) cb(false);
+    }
+  });
+}
+
+/* ── Polling (5s) with countdown ── */
+var COUNTDOWN_TIMER = null;
+var _countdownVal   = 5;
+
+function startParamPolling() {
+  clearInterval(REFRESH_TIMER);
+  clearInterval(COUNTDOWN_TIMER);
+  _countdownVal = 5;
+  updateCountdown();
+  COUNTDOWN_TIMER = setInterval(function() {
+    _countdownVal--;
+    updateCountdown();
+    if (_countdownVal <= 0) {
+      _countdownVal = 5;
+      if (TOKEN && TRACKED_NODES.length > 0) pollParams();
+    }
+  }, 1000);
+}
+
+function updateCountdown() {
+  var el  = document.getElementById('countdown-badge');
+  var el2 = document.getElementById('sb-countdown');
+  if (el)  el.textContent  = _countdownVal + 's';
+  if (el2) el2.textContent = _countdownVal + 's';
+}
+
+function manualRefresh() {
+  _countdownVal = 5;
+  updateCountdown();
+  loadAll();
+}
+
+function pollParams() {
+  var pending = TRACKED_NODES.length;
+  for (var i = 0; i < TRACKED_NODES.length; i++) {
+    (function(nid) {
+      xhr('GET', API + '/v1/user/nodes/params?node_id=' + nid, null, function(ps, pd) {
+        if (ps === 200 && pd) {
+          var np = {};
+          if (pd.node_params && Array.isArray(pd.node_params)) {
+            for (var k = 0; k < pd.node_params.length; k++) {
+              var e = pd.node_params[k];
+              if ((e.id || e.node_id) === nid) { np = e.params || {}; break; }
+            }
+          } else if (pd.params) {
+            np = pd.params;
+          } else if (typeof pd === 'object' && !pd.status) {
+            np = pd;
+          }
+          updateTogglesInPlace(nid, np);
+        }
+        pending--;
+        if (pending === 0) {
+          /* last-updated removed */
+        }
+      });
+    })(TRACKED_NODES[i]);
+  }
+}
+
+function toggleDebug() {
+  var log   = document.getElementById('debug-log');
+  var ctrl  = document.getElementById('debug-controls');
+  var title = document.getElementById('debug-title');
+  var open  = log.classList.contains('visible');
+  if (open) {
+    log.classList.remove('visible');
+    ctrl.classList.remove('visible');
+    if (title) title.textContent = '▶ Debug Log';
+  } else {
+    log.classList.add('visible');
+    ctrl.classList.add('visible');
+    if (title) title.textContent = '▼ Debug Log';
+  }
+}
+
+function updateTogglesInPlace(nodeId, nodeParams) {
+  for (var devName in nodeParams) {
+    if (!nodeParams.hasOwnProperty(devName)) continue;
+    var devParams = nodeParams[devName];
+    for (var paramName in devParams) {
+      if (!devParams.hasOwnProperty(paramName)) continue;
+      var newVal = devParams[paramName];
+      if (typeof newVal !== 'boolean') continue;
+
+      var key   = 'dev-' + nodeId + '-' + devName;
+      var cards = document.querySelectorAll('[data-dev-key="' + key + '"]');
+      for (var r = 0; r < cards.length; r++) {
+        var card     = cards[r];
+        var checkbox = card.querySelector('.device-checkbox');
+        var pill     = card.querySelector('.device-status');
+        if (!checkbox) continue;
+        /* skip if user is mid-interaction */
+        if (card.getAttribute('data-busy') === 'true') continue;
+        if (checkbox.checked !== newVal) {
+          dbg('sync ' + devName + '.' + paramName + ': ' + checkbox.checked + ' -> ' + newVal, 'ok');
+          checkbox.checked = newVal;
+          applyCardState(card, pill, newVal);
+        }
+      }
+    }
+  }
+}
+
+/* ── Sidebar toggle ── */
+var _sidebarOpen = true;
+function toggleSidebar() {
+  var sb = document.getElementById('sidebar');
+  _sidebarOpen = !_sidebarOpen;
+  if (_sidebarOpen) { sb.classList.remove('collapsed'); }
+  else              { sb.classList.add('collapsed'); }
+}
+
+/* ── Clock ── */
+function updateClock() {
+  var d    = new Date();
+  var h    = d.getHours(), m = d.getMinutes();
+  var days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  var mons = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var timeEl = document.getElementById('sb-clock-time');
+  var dateEl = document.getElementById('sb-clock-date');
+  if (timeEl) timeEl.textContent = (h<10?'0':'')+h+':'+(m<10?'0':'')+m;
+  if (dateEl) dateEl.textContent = days[d.getDay()] + ', ' + mons[d.getMonth()] + ' ' + d.getDate();
+  var greet = h < 12 ? 'Good Morning' : h < 17 ? 'Good Afternoon' : 'Good Evening';
+  var el = document.getElementById('sb-sub');
+  if (el) el.textContent = greet;
+}
+updateClock();
+setInterval(updateClock, 30000);
+
+</script>
+</body>
+</html>
